@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>点兵点将 🎲</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #ffe0ef 0%, #fff5e0 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 40px;
+  }
+
+  /* ===== 顶部标题 ===== */
+  .app-title {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  .app-title h1 {
+    font-size: 26px;
+    font-weight: 900;
+    color: #ff4d79;
+    letter-spacing: 3px;
+    text-shadow: 0 2px 8px rgba(255,77,121,0.2);
+  }
+  .app-title p {
+    font-size: 12px;
+    color: #ffb3c6;
+    margin-top: 2px;
+    letter-spacing: 1px;
+  }
+
+  /* ===== 主容器 ===== */
+  .app {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* ===== 列表切换栏 ===== */
+  .list-bar {
+    background: linear-gradient(135deg, #ff85a1, #ffb347);
+    border-radius: 18px;
+    padding: 14px 16px;
+    box-shadow: 0 4px 16px rgba(255,133,161,0.35);
+  }
+  .list-bar-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.8);
+    margin-bottom: 10px;
+  }
+  .list-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .list-tab {
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 2px solid transparent;
+    user-select: none;
+  }
+  .list-tab.active {
+    background: white;
+    color: #ff6b8a;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  .list-tab:not(.active) {
+    background: rgba(255,255,255,0.28);
+    color: white;
+    border-color: rgba(255,255,255,0.5);
+  }
+  .list-tab:not(.active):hover {
+    background: rgba(255,255,255,0.45);
+  }
+  .list-tab-new {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: 2px dashed rgba(255,255,255,0.7);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .list-tab-new:hover { background: rgba(255,255,255,0.35); }
+
+  /* ===== 主卡片 ===== */
+  .main-card {
+    background: white;
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 4px 20px rgba(255,133,161,0.15);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #444;
+  }
+  .edit-btn {
+    font-size: 12px;
+    color: #ff85a1;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 10px;
+    border: 1.5px solid #ffd6e7;
+    transition: all 0.2s;
+    background: #fff0f6;
+  }
+  .edit-btn:hover { background: #ffd6e7; }
+
+  /* ===== 格子区 ===== */
+  .items-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .item-cell {
+    background: #fff0f6;
+    border: 2px solid #ffd6e7;
+    border-radius: 14px;
+    padding: 14px 6px;
+    text-align: center;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .item-cell .item-emoji { font-size: 22px; margin-bottom: 5px; }
+  .item-cell .item-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #c0507a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .item-cell.dimmed {
+    opacity: 0.28;
+  }
+  .item-cell.selected {
+    background: #ff4d79;
+    border-color: #ff4d79;
+    transform: scale(1.07);
+    box-shadow: 0 6px 20px rgba(255,77,121,0.45);
+    z-index: 2;
+  }
+  .item-cell.selected .item-label { color: white; }
+  .item-cell.flashing {
+    background: #ff85a1;
+    border-color: #ff4d79;
+    transform: scale(1.04);
+  }
+  .item-cell.flashing .item-label { color: white; }
+
+  /* 添加格子 */
+  .item-cell-add {
+    background: transparent;
+    border: 2px dashed #ffd6e7;
+    border-radius: 14px;
+    padding: 14px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .item-cell-add:hover { background: #fff0f6; border-color: #ffb3cc; }
+  .item-cell-add span { font-size: 24px; color: #ffb3cc; line-height: 1; }
+
+  /* ===== 空状态 ===== */
+  .empty-state {
+    text-align: center;
+    padding: 30px 0 20px;
+    color: #ffb3c6;
+  }
+  .empty-state .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty-state p { font-size: 13px; font-weight: 600; }
+
+  /* ===== 结果文字 ===== */
+  .result-text {
+    text-align: center;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ff4d79;
+    min-height: 24px;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+
+  /* ===== 开始按钮 ===== */
+  .start-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #ff85a1, #ff4d79);
+    color: white;
+    border: none;
+    border-radius: 18px;
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255,77,121,0.4);
+    letter-spacing: 3px;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,77,121,0.5); }
+  .start-btn:active { transform: translateY(0); }
+  .start-btn:disabled {
+    background: linear-gradient(135deg, #ffccd9, #ffaabb);
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ===== 静音按钮 ===== */
+  .mute-btn {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: white;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(255,133,161,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    z-index: 100;
+  }
+  .mute-btn:hover { transform: scale(1.1); }
+
+  /* ===== 编辑面板 ===== */
+  .edit-panel {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .edit-panel.active { display: flex; }
+  .app.editing .main-view { display: none; }
+  .app.editing .edit-panel { display: flex; }
+
+  .edit-card {
+    background: white;
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 4px 20px rgba(255,133,161,0.15);
+  }
+  .edit-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #ffb3c6;
+    margin-bottom: 10px;
+  }
+
+  /* 列表名输入 */
+  .name-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 2px solid #ffd6e7;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #444;
+    outline: none;
+    transition: border-color 0.2s;
+    background: #fff8fb;
+  }
+  .name-input:focus { border-color: #ff85a1; }
+
+  /* 选项列表 */
+  .edit-items { display: flex; flex-direction: column; gap: 8px; }
+  .edit-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff8fb;
+    border: 2px solid #ffd6e7;
+    border-radius: 12px;
+    padding: 8px 10px;
+    transition: all 0.2s;
+    cursor: grab;
+  }
+  .edit-item:active { cursor: grabbing; }
+  .edit-item.drag-over { border-color: #ff85a1; background: #fff0f6; }
+
+  .drag-handle {
+    color: #ffb3c6;
+    font-size: 16px;
+    cursor: grab;
+    padding: 0 2px;
+    user-select: none;
+  }
+  .emoji-input {
+    width: 42px;
+    text-align: center;
+    border: none;
+    background: transparent;
+    font-size: 20px;
+    cursor: pointer;
+    outline: none;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .label-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    color: #444;
+    outline: none;
+    min-width: 0;
+  }
+  .label-input::placeholder { color: #ffb3c6; }
+  .delete-item-btn {
+    color: #ffb3c6;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+    transition: color 0.2s;
+    flex-shrink: 0;
+    border: none;
+    background: none;
+  }
+  .delete-item-btn:hover { color: #ff4d79; }
+
+  /* 添加选项行 */
+  .add-item-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 4px;
+  }
+  .add-emoji-input {
+    width: 42px;
+    text-align: center;
+    border: 2px solid #ffd6e7;
+    border-radius: 10px;
+    font-size: 20px;
+    padding: 6px 2px;
+    outline: none;
+    background: white;
+    transition: border-color 0.2s;
+    flex-shrink: 0;
+  }
+  .add-emoji-input:focus { border-color: #ff85a1; }
+  .add-label-input {
+    flex: 1;
+    border: 2px solid #ffd6e7;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+    background: white;
+    transition: border-color 0.2s;
+    color: #444;
+    min-width: 0;
+  }
+  .add-label-input::placeholder { color: #ffb3c6; font-weight: 400; }
+  .add-label-input:focus { border-color: #ff85a1; }
+  .add-confirm-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ff85a1, #ff4d79);
+    color: white;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .add-confirm-btn:hover { transform: scale(1.08); }
+
+  /* 编辑底部按钮 */
+  .edit-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .save-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #ff85a1, #ff4d79);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(255,77,121,0.35);
+    letter-spacing: 2px;
+    transition: all 0.2s;
+  }
+  .save-btn:hover { transform: translateY(-1px); }
+  .delete-list-btn {
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    color: #ffb3c6;
+    border: 2px solid #ffd6e7;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .delete-list-btn:hover { border-color: #ff85a1; color: #ff4d79; background: #fff0f6; }
+
+  /* ===== 新建列表弹窗 ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(255,133,161,0.25);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    width: 300px;
+    box-shadow: 0 8px 32px rgba(255,77,121,0.25);
+  }
+  .modal h3 { font-size: 16px; font-weight: 800; color: #444; margin-bottom: 14px; }
+  .modal input {
+    width: 100%;
+    border: 2px solid #ffd6e7;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    outline: none;
+    color: #444;
+    margin-bottom: 14px;
+    transition: border-color 0.2s;
+  }
+  .modal input:focus { border-color: #ff85a1; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-cancel {
+    flex: 1;
+    padding: 10px;
+    border: 2px solid #ffd6e7;
+    border-radius: 12px;
+    background: white;
+    color: #ffb3c6;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .modal-cancel:hover { border-color: #ffb3c6; }
+  .modal-confirm {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ff85a1, #ff4d79);
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(255,77,121,0.3);
+    transition: all 0.2s;
+  }
+  .modal-confirm:hover { transform: translateY(-1px); }
+
+  /* ===== 确认删除弹窗 ===== */
+  .confirm-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(255,133,161,0.25);
+    backdrop-filter: blur(4px);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+  }
+  .confirm-modal.active { display: flex; }
+</style>
+</head>
+<body>
+
+<button class="mute-btn" id="muteBtn" title="静音/开声">🔊</button>
+
+<div class="app-title">
+  <h1>🎲 点兵点将</h1>
+  <p>随机帮你做决定</p>
+</div>
+
+<!-- ===== 主视图 ===== -->
+<div class="app" id="mainView">
+
+  <!-- 列表切换栏 -->
+  <div class="list-bar">
+    <div class="list-bar-label">📁 我的列表</div>
+    <div class="list-tabs" id="listTabs"></div>
+  </div>
+
+  <!-- 主卡片 -->
+  <div class="main-card">
+    <div class="card-header">
+      <div class="card-title" id="currentListTitle">— 个选项</div>
+      <button class="edit-btn" onclick="openEdit()">✏️ 编辑</button>
+    </div>
+    <div class="items-grid" id="itemsGrid"></div>
+    <div class="result-text" id="resultText"></div>
+  </div>
+
+  <button class="start-btn" id="startBtn" onclick="startDraw()">🎲 开始抽！</button>
+</div>
+
+<!-- ===== 编辑面板 ===== -->
+<div class="edit-panel" id="editPanel">
+
+  <div class="edit-card">
+    <div class="edit-section-title">📝 列表名称</div>
+    <input class="name-input" id="editNameInput" type="text" placeholder="给这个列表起个名字…">
+  </div>
+
+  <div class="edit-card">
+    <div class="edit-section-title">🗂 选项管理</div>
+    <div class="edit-items" id="editItems"></div>
+    <div class="add-item-row" style="margin-top:12px;">
+      <input class="add-emoji-input" id="addEmojiInput" type="text" placeholder="🌟" maxlength="2">
+      <input class="add-label-input" id="addLabelInput" type="text" placeholder="添加一个选项…">
+      <button class="add-confirm-btn" onclick="addItem()">＋</button>
+    </div>
+  </div>
+
+  <div class="edit-actions">
+    <button class="save-btn" onclick="saveEdit()">💾 保存</button>
+    <button class="delete-list-btn" onclick="confirmDeleteList()">🗑️ 删除此列表</button>
+  </div>
+</div>
+
+<!-- 新建列表弹窗 -->
+<div class="modal-overlay" id="newListModal">
+  <div class="modal">
+    <h3>✨ 新建列表</h3>
+    <input type="text" id="newListNameInput" placeholder="列表名称…" maxlength="20">
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeNewListModal()">取消</button>
+      <button class="modal-confirm" onclick="createNewList()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 确认删除弹窗 -->
+<div class="confirm-modal" id="confirmModal">
+  <div class="modal">
+    <h3 id="confirmTitle">确认删除？</h3>
+    <p id="confirmMsg" style="font-size:13px;color:#aaa;margin-bottom:16px;"></p>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeConfirm()">取消</button>
+      <button class="modal-confirm" id="confirmOkBtn">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== 数据层 =====================
+
+const STORAGE_KEY = 'dbdj_data';
+
+function defaultData() {
+  return {
+    lists: [
+      {
+        id: uid(),
+        name: '🍜 吃什么',
+        items: [
+          { id: uid(), emoji: '🍜', label: '拉面' },
+          { id: uid(), emoji: '🍕', label: '披萨' },
+          { id: uid(), emoji: '🍣', label: '寿司' },
+          { id: uid(), emoji: '🥗', label: '沙拉' },
+          { id: uid(), emoji: '🍔', label: '汉堡' },
+        ]
+      }
+    ],
+    activeListId: null,
+    muteSound: false
+  };
+}
+
+function uid() {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (d && d.lists && d.lists.length > 0) return d;
+    }
+  } catch(e) {}
+  return defaultData();
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch(e) {
+    console.warn('localStorage 不可用，数据不会被保存');
+  }
+}
+
+let state = loadData();
+if (!state.activeListId || !state.lists.find(l => l.id === state.activeListId)) {
+  state.activeListId = state.lists[0].id;
+}
+
+function getActiveList() {
+  return state.lists.find(l => l.id === state.activeListId) || state.lists[0];
+}
+
+// ===================== 渲染 =====================
+
+function render() {
+  renderTabs();
+  renderGrid();
+  updateStartBtn();
+}
+
+function renderTabs() {
+  const container = document.getElementById('listTabs');
+  container.innerHTML = '';
+  state.lists.forEach(list => {
+    const tab = document.createElement('div');
+    tab.className = 'list-tab' + (list.id === state.activeListId ? ' active' : '');
+    tab.textContent = list.name;
+    tab.onclick = () => {
+      if (isAnimating) return;
+      state.activeListId = list.id;
+      clearResult();
+      saveData();
+      render();
+    };
+    container.appendChild(tab);
+  });
+  const newTab = document.createElement('div');
+  newTab.className = 'list-tab-new';
+  newTab.textContent = '＋ 新建';
+  newTab.onclick = openNewListModal;
+  container.appendChild(newTab);
+}
+
+function renderGrid() {
+  const list = getActiveList();
+  const grid = document.getElementById('itemsGrid');
+  const title = document.getElementById('currentListTitle');
+  title.textContent = `${list.name} · ${list.items.length} 个选项`;
+  grid.innerHTML = '';
+
+  if (list.items.length === 0) {
+    grid.style.display = 'block';
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">🌟</div><p>还没有选项，去添加一些吧！</p></div>`;
+    return;
+  }
+
+  grid.style.display = 'grid';
+  list.items.forEach(item => {
+    const cell = document.createElement('div');
+    cell.className = 'item-cell';
+    cell.id = 'cell-' + item.id;
+    cell.innerHTML = `<div class="item-emoji">${item.emoji || '🌟'}</div><div class="item-label" title="${item.label}">${item.label}</div>`;
+    grid.appendChild(cell);
+  });
+
+  // 添加格子
+  const addCell = document.createElement('div');
+  addCell.className = 'item-cell-add';
+  addCell.innerHTML = '<span>＋</span>';
+  addCell.onclick = () => openEdit();
+  grid.appendChild(addCell);
+}
+
+function updateStartBtn() {
+  const list = getActiveList();
+  const btn = document.getElementById('startBtn');
+  btn.disabled = list.items.length === 0 || isAnimating;
+}
+
+function clearResult() {
+  document.getElementById('resultText').textContent = '';
+  // 重置所有格子状态
+  document.querySelectorAll('.item-cell').forEach(el => {
+    el.classList.remove('selected', 'dimmed', 'flashing');
+  });
+}
+
+// ===================== 动画 =====================
+
+let isAnimating = false;
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playBeep(freq = 880, duration = 0.05, vol = 0.12) {
+  if (state.muteSound) return;
+  try {
+    const ctx = getAudioCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'square';
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    o.start(ctx.currentTime);
+    o.stop(ctx.currentTime + duration);
+  } catch(e) {}
+}
+
+function playWin() {
+  if (state.muteSound) return;
+  try {
+    const ctx = getAudioCtx();
+    [523, 659, 784, 1047].forEach((freq, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = freq;
+      const t = ctx.currentTime + i * 0.13;
+      g.gain.setValueAtTime(0.2, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      o.start(t); o.stop(t + 0.25);
+    });
+  } catch(e) {}
+}
+
+function startDraw() {
+  if (isAnimating) return;
+  const list = getActiveList();
+  if (list.items.length === 0) return;
+
+  // 只有1个选项，直接显示
+  if (list.items.length === 1) {
+    clearResult();
+    const cell = document.getElementById('cell-' + list.items[0].id);
+    if (cell) { cell.classList.add('selected'); }
+    document.getElementById('resultText').textContent = `🎉 就决定是「${list.items[0].label}」了！`;
+    playWin();
+    return;
+  }
+
+  clearResult();
+  isAnimating = true;
+  updateStartBtn();
+
+  const finalIdx = Math.floor(Math.random() * list.items.length);
+  const finalId = list.items[finalIdx].id;
+  const cells = list.items.map(item => document.getElementById('cell-' + item.id)).filter(Boolean);
+
+  // Phase 1: 全局快闪
+  let flashCount = 0;
+  const totalFlash = 20 + Math.floor(Math.random() * 10);
+
+  function doFlash() {
+    cells.forEach(c => c.classList.remove('flashing'));
+    const r = Math.floor(Math.random() * cells.length);
+    cells[r].classList.add('flashing');
+    playBeep(660 + Math.random() * 200, 0.04, 0.08);
+    flashCount++;
+    if (flashCount < totalFlash) {
+      setTimeout(doFlash, 70 + flashCount * 1.5);
+    } else {
+      cells.forEach(c => c.classList.remove('flashing'));
+      setTimeout(doEliminate, 100);
+    }
+  }
+
+  // Phase 2: 逐个淘汰
+  function doEliminate() {
+    const others = cells.map((c, i) => i).filter(i => list.items[i].id !== finalId);
+    others.sort(() => Math.random() - 0.5);
+    let ei = 0;
+    function elim() {
+      if (ei >= others.length) { setTimeout(doFinalBlink, 100); return; }
+      cells[others[ei]].classList.add('dimmed');
+      playBeep(300 - ei * 8, 0.08, 0.06);
+      ei++;
+      setTimeout(elim, 160 + ei * 10);
+    }
+    elim();
+  }
+
+  // Phase 3: 最终闪烁锁定
+  function doFinalBlink() {
+    const finalCell = document.getElementById('cell-' + finalId);
+    if (!finalCell) { finish(); return; }
+    let blinks = 0;
+    function blink() {
+      if (blinks >= 6) { finish(); return; }
+      if (blinks % 2 === 0) {
+        finalCell.classList.add('flashing');
+        finalCell.classList.remove('dimmed');
+        playBeep(880, 0.06, 0.1);
+      } else {
+        finalCell.classList.remove('flashing');
+      }
+      blinks++;
+      setTimeout(blink, 220);
+    }
+    blink();
+  }
+
+  function finish() {
+    const finalCell = document.getElementById('cell-' + finalId);
+    if (finalCell) {
+      finalCell.classList.remove('flashing', 'dimmed');
+      finalCell.classList.add('selected');
+    }
+    document.getElementById('resultText').textContent = `🎉 就决定是「${list.items[finalIdx].label}」了！`;
+    playWin();
+    isAnimating = false;
+    updateStartBtn();
+  }
+
+  doFlash();
+}
+
+// ===================== 编辑面板 =====================
+
+let editingListId = null;
+let dragSrcIdx = null;
+
+function openEdit() {
+  if (isAnimating) return;
+  editingListId = state.activeListId;
+  const list = getActiveList();
+
+  document.getElementById('editNameInput').value = list.name;
+  renderEditItems(list.items);
+
+  document.getElementById('mainView').style.display = 'none';
+  document.getElementById('editPanel').style.display = 'flex';
+}
+
+function renderEditItems(items) {
+  const container = document.getElementById('editItems');
+  container.innerHTML = '';
+  items.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'edit-item';
+    row.draggable = true;
+    row.dataset.idx = idx;
+    row.innerHTML = `
+      <span class="drag-handle" title="拖拽排序">⠿</span>
+      <input class="emoji-input" value="${item.emoji || '🌟'}" maxlength="2" title="点击修改 emoji">
+      <input class="label-input" value="${item.label}" placeholder="选项名称">
+      <button class="delete-item-btn" onclick="deleteItem(${idx})">✕</button>
+    `;
+
+    // 拖拽排序
+    row.addEventListener('dragstart', e => {
+      dragSrcIdx = idx;
+      e.dataTransfer.effectAllowed = 'move';
+      setTimeout(() => row.style.opacity = '0.4', 0);
+    });
+    row.addEventListener('dragend', () => { row.style.opacity = '1'; });
+    row.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      container.querySelectorAll('.edit-item').forEach(r => r.classList.remove('drag-over'));
+      row.classList.add('drag-over');
+    });
+    row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+    row.addEventListener('drop', e => {
+      e.preventDefault();
+      row.classList.remove('drag-over');
+      if (dragSrcIdx === null || dragSrcIdx === idx) return;
+      const list = state.lists.find(l => l.id === editingListId);
+      const moved = list.items.splice(dragSrcIdx, 1)[0];
+      list.items.splice(idx, 0, moved);
+      renderEditItems(list.items);
+    });
+
+    container.appendChild(row);
+  });
+}
+
+function deleteItem(idx) {
+  const list = state.lists.find(l => l.id === editingListId);
+  list.items.splice(idx, 1);
+  renderEditItems(list.items);
+}
+
+function addItem() {
+  const emoji = document.getElementById('addEmojiInput').value.trim() || '🌟';
+  const label = document.getElementById('addLabelInput').value.trim();
+  if (!label) { document.getElementById('addLabelInput').focus(); return; }
+
+  const list = state.lists.find(l => l.id === editingListId);
+  list.items.push({ id: uid(), emoji, label });
+  renderEditItems(list.items);
+
+  document.getElementById('addEmojiInput').value = '';
+  document.getElementById('addLabelInput').value = '';
+  document.getElementById('addLabelInput').focus();
+}
+
+// 回车添加选项
+document.getElementById('addLabelInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addItem();
+});
+
+function saveEdit() {
+  const list = state.lists.find(l => l.id === editingListId);
+  const name = document.getElementById('editNameInput').value.trim();
+  if (name) list.name = name;
+
+  // 同步编辑中的输入值
+  const rows = document.querySelectorAll('#editItems .edit-item');
+  rows.forEach((row, idx) => {
+    const emoji = row.querySelector('.emoji-input').value.trim() || '🌟';
+    const label = row.querySelector('.label-input').value.trim();
+    if (list.items[idx]) {
+      list.items[idx].emoji = emoji;
+      list.items[idx].label = label || list.items[idx].label;
+    }
+  });
+  // 过滤空项
+  list.items = list.items.filter(item => item.label.trim());
+
+  saveData();
+  closeEdit();
+}
+
+function closeEdit() {
+  document.getElementById('editPanel').style.display = 'none';
+  document.getElementById('mainView').style.display = 'flex';
+  clearResult();
+  render();
+}
+
+function confirmDeleteList() {
+  const list = state.lists.find(l => l.id === editingListId);
+  showConfirm(
+    `删除「${list.name}」？`,
+    '列表中的所有选项都会被删除，无法恢复。',
+    () => {
+      state.lists = state.lists.filter(l => l.id !== editingListId);
+      if (state.lists.length === 0) {
+        const def = defaultData();
+        state.lists = def.lists;
+      }
+      state.activeListId = state.lists[0].id;
+      saveData();
+      closeEdit();
+    }
+  );
+}
+
+// ===================== 新建列表 =====================
+
+function openNewListModal() {
+  document.getElementById('newListNameInput').value = '';
+  document.getElementById('newListModal').classList.add('active');
+  setTimeout(() => document.getElementById('newListNameInput').focus(), 100);
+}
+
+function closeNewListModal() {
+  document.getElementById('newListModal').classList.remove('active');
+}
+
+function createNewList() {
+  const name = document.getElementById('newListNameInput').value.trim();
+  if (!name) { document.getElementById('newListNameInput').focus(); return; }
+  const newList = { id: uid(), name, items: [] };
+  state.lists.push(newList);
+  state.activeListId = newList.id;
+  saveData();
+  closeNewListModal();
+  render();
+}
+
+document.getElementById('newListNameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') createNewList();
+  if (e.key === 'Escape') closeNewListModal();
+});
+
+// ===================== 确认弹窗 =====================
+
+let confirmCallback = null;
+
+function showConfirm(title, msg, onConfirm) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  confirmCallback = onConfirm;
+  document.getElementById('confirmModal').classList.add('active');
+  document.getElementById('confirmOkBtn').onclick = () => {
+    closeConfirm();
+    if (confirmCallback) confirmCallback();
+  };
+}
+
+function closeConfirm() {
+  document.getElementById('confirmModal').classList.remove('active');
+}
+
+// ===================== 静音 =====================
+
+function updateMuteBtn() {
+  document.getElementById('muteBtn').textContent = state.muteSound ? '🔇' : '🔊';
+}
+
+document.getElementById('muteBtn').onclick = () => {
+  state.muteSound = !state.muteSound;
+  saveData();
+  updateMuteBtn();
+};
+
+// ===================== 初始化 =====================
+
+updateMuteBtn();
+render();
+</script>
+</body>
+</html>
